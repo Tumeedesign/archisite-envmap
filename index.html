@@ -247,6 +247,9 @@
       justify-content: center;
       padding: 16px;
     }
+    #compassModal {
+      z-index: 1050;
+    }
     .toast-container {
       position: fixed;
       bottom: 20px;
@@ -453,9 +456,10 @@
                   </div>
                 </div>
 
+                <!-- Grid OFF by default -->
                 <label class="flex items-center justify-between p-2 rounded-lg border border-slate-200 hover:bg-slate-50 cursor-pointer">
                   <span class="flex items-center gap-2 text-xs font-medium text-slate-800">
-                    <input type="checkbox" id="lyrGrid" checked class="rounded border-slate-300 text-slate-700 focus:ring-slate-500" />
+                    <input type="checkbox" id="lyrGrid" class="rounded border-slate-300 text-slate-700 focus:ring-slate-500" />
                     <i data-lucide="grid" class="w-3.5 h-3.5 text-slate-500"></i>
                     เส้นกริดพิกัด (<span id="gridCrsTag">Lat/Lon</span>)
                   </span>
@@ -663,7 +667,13 @@
         <div id="fieldsWind" class="hidden space-y-3 pt-2 border-t border-slate-100">
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">มุม Azimuth (0°–359°) <span class="text-red-500">*</span></label>
+              <div class="flex items-center justify-between mb-1">
+                <label class="block text-xs font-semibold text-slate-700">มุม Azimuth (0°–359°) <span class="text-red-500">*</span></label>
+                <button type="button" data-compass-target="inpWindAz" class="open-compass-btn inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 hover:bg-sky-200 transition">
+                  <i data-lucide="compass" class="w-3 h-3"></i>
+                  ดูเข็มทิศ
+                </button>
+              </div>
               <input id="inpWindAz" type="number" step="1" min="0" max="359" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500" placeholder="เช่น 215" />
               <p class="text-[10px] text-slate-400 mt-0.5">0°=เหนือ, 90°=ตะวันออก, 180°=ใต้, 270°=ตก</p>
             </div>
@@ -709,7 +719,13 @@
         <div id="fieldsSlope" class="hidden space-y-3 pt-2 border-t border-slate-100">
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">ทิศทางลาดลง (Downhill Azimuth°) <span class="text-red-500">*</span></label>
+              <div class="flex items-center justify-between mb-1">
+                <label class="block text-xs font-semibold text-slate-700">ทิศทางลาดลง (Azimuth°) <span class="text-red-500">*</span></label>
+                <button type="button" data-compass-target="inpSlopeAz" class="open-compass-btn inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 hover:bg-emerald-200 transition">
+                  <i data-lucide="compass" class="w-3 h-3"></i>
+                  ดูเข็มทิศ
+                </button>
+              </div>
               <input id="inpSlopeAz" type="number" step="1" min="0" max="359" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500" placeholder="เช่น 135" />
               <p class="text-[10px] text-slate-400 mt-0.5">ทิศที่น้ำไหลลง (0°–359°)</p>
             </div>
@@ -757,6 +773,80 @@
     </div>
   </div>
 
+  <!-- Compass Viewer Modal -->
+  <div id="compassModal" class="modal-backdrop hidden">
+    <div class="bg-slate-900 text-white rounded-3xl shadow-2xl w-full max-w-sm overflow-hidden border border-slate-700">
+      <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between">
+        <div>
+          <h2 class="text-sm font-bold flex items-center gap-2">
+            <i data-lucide="compass" class="w-4 h-4 text-sky-400"></i>
+            เข็มทิศวัดมุม (Azimuth)
+          </h2>
+          <p id="compassTargetLabel" class="text-[11px] text-slate-400">เลือกมุมสำหรับทิศทาง</p>
+        </div>
+        <button id="btnCloseCompass" type="button" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="p-5 flex flex-col items-center space-y-4">
+        <!-- Fixed Top Lubber Line -->
+        <div class="relative w-56 h-56 flex items-center justify-center">
+          <div class="absolute -top-1 left-1/2 -translate-x-1/2 w-0.5 h-5 bg-amber-400 z-20 rounded-full"></div>
+          <svg id="compassDial" viewBox="0 0 240 240" class="w-56 h-56 transition-transform duration-75 ease-out">
+            <circle cx="120" cy="120" r="108" fill="#0f172a" stroke="#334155" stroke-width="2" />
+            <circle cx="120" cy="120" r="96" fill="none" stroke="#1e293b" stroke-width="1" />
+            <!-- Degree ticks generated by JS -->
+            <g id="compassTicks"></g>
+            <!-- Cardinal Labels -->
+            <text x="120" y="34" text-anchor="middle" fill="#ef4444" font-size="18" font-weight="700" font-family="Inter, sans-serif">N</text>
+            <text x="206" y="126" text-anchor="middle" fill="#f8fafc" font-size="16" font-weight="700" font-family="Inter, sans-serif">E</text>
+            <text x="120" y="216" text-anchor="middle" fill="#f8fafc" font-size="16" font-weight="700" font-family="Inter, sans-serif">S</text>
+            <text x="34" y="126" text-anchor="middle" fill="#f8fafc" font-size="16" font-weight="700" font-family="Inter, sans-serif">W</text>
+            <!-- Center Crosshair -->
+            <line x1="120" y1="68" x2="120" y2="172" stroke="#334155" stroke-width="1" />
+            <line x1="68" y1="120" x2="172" y2="120" stroke="#334155" stroke-width="1" />
+            <!-- North Pointer Triangle -->
+            <polygon points="120,44 128,60 112,60" fill="#ef4444" />
+          </svg>
+        </div>
+
+        <!-- Digital Readout -->
+        <div class="text-center">
+          <div class="text-4xl font-bold font-mono tracking-tight text-white">
+            <span id="compassDegText">0</span>°
+          </div>
+          <div id="compassCardinalText" class="text-sm font-semibold text-sky-400">N (เหนือ)</div>
+          <div id="compassSensorStatus" class="text-[11px] text-slate-400 mt-1">พร้อมใช้งานเซนเซอร์หรือปรับด้วยแถบเลื่อน</div>
+        </div>
+
+        <!-- Sensor Permission Button (especially for iOS 13+) -->
+        <button id="btnStartCompassSensor" type="button" class="w-full py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 transition">
+          เปิดใช้งานเซนเซอร์เข็มทิศมือถือ
+        </button>
+
+        <!-- Manual Fallback Slider -->
+        <div class="w-full space-y-1">
+          <div class="flex justify-between text-[10px] text-slate-400 font-mono">
+            <span>ปรับมุมเอง (สำหรับคอมฯ)</span>
+            <span>0° – 359°</span>
+          </div>
+          <input id="compassManualSlider" type="range" min="0" max="359" value="0" class="w-full accent-sky-400 cursor-pointer" />
+        </div>
+
+        <!-- Apply Button -->
+        <div class="flex items-center gap-2 w-full pt-1">
+          <button id="btnCancelCompass" type="button" class="flex-1 py-2.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 transition">
+            ยกเลิก
+          </button>
+          <button id="btnApplyCompass" type="button" class="flex-1 py-2.5 rounded-xl text-xs font-bold bg-sky-500 hover:bg-sky-400 text-slate-950 transition shadow-lg">
+            ใช้ค่ามุมนี้
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- CSV Import/Export Modal -->
   <div id="csvModal" class="modal-backdrop hidden">
     <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden">
@@ -795,13 +885,16 @@
       <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
         <div>
           <h2 class="text-sm font-bold text-slate-900">ตัวอย่างแผ่นแผนที่ส่งออก (JPEG)</h2>
-          <p class="text-[11px] text-slate-500">พร้อมระบบพิกัด <span id="exportCrsDesc">WGS84</span> ตารางสัญลักษณ์ ทิศเหนือ และ Graphic Scale</p>
+          <p class="text-[11px] text-slate-500">พร้อมภาพแผนที่ฐาน ระบบพิกัด <span id="exportCrsDesc">WGS84</span> ตารางสัญลักษณ์ ทิศเหนือ และ Graphic Scale</p>
         </div>
         <button id="btnCloseExportModal" type="button" class="p-1.5 rounded-lg hover:bg-slate-200 text-slate-500">
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
-      <div class="p-4 overflow-auto bg-slate-100 flex items-center justify-center flex-1">
+      <div class="p-4 overflow-auto bg-slate-100 flex items-center justify-center flex-1 relative">
+        <div id="exportLoadingBadge" class="hidden absolute top-6 left-1/2 -translate-x-1/2 bg-slate-900/85 text-white text-xs font-semibold px-3 py-1.5 rounded-full shadow">
+          กำลังโหลดภาพแผนที่ฐาน...
+        </div>
         <canvas id="exportCanvas" width="1400" height="920" class="max-w-full h-auto rounded-lg shadow-md border border-slate-300 bg-white"></canvas>
       </div>
       <div class="px-5 py-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-white">
@@ -843,7 +936,6 @@
   <script>
     // =========================================================================
     // 1. Coordinate System Setup (Self-contained WGS84 <-> UTM Zone 47N)
-    //    Standard Snyder Transverse Mercator equations (sub-cm accuracy)
     // =========================================================================
     const UTM_A = 6378137.0;
     const UTM_F = 1 / 298.257223563;
@@ -851,7 +943,7 @@
     const UTM_EP2 = UTM_E2 / (1 - UTM_E2);
     const UTM_K0 = 0.9996;
     const UTM_ZONE = 47;
-    const UTM_LON0 = ((UTM_ZONE - 1) * 6 - 180 + 3) * Math.PI / 180; // 99 deg E
+    const UTM_LON0 = ((UTM_ZONE - 1) * 6 - 180 + 3) * Math.PI / 180;
 
     function latLonToUtm(lat, lon) {
       const phi = lat * Math.PI / 180;
@@ -912,17 +1004,13 @@
       return { lat: lat * 180 / Math.PI, lon: lon * 180 / Math.PI };
     }
 
-    // Verified Ta Sai, Mueang Nonthaburi reference coordinate
     const SITE_CENTER = [13.8685, 100.48260];
-
-    // User-drawn parcel boundary starts empty (sample boundary removed per request)
     let SITE_BOUNDARY = [];
 
     // =========================================================================
     // 2. Scientific Calculations & Validation Helpers
     // =========================================================================
     function computeHeatIndex(tempC, rh) {
-      // Official NOAA Rothfusz regression (computed in Fahrenheit, returned in Celsius)
       const T = tempC * 9 / 5 + 32;
       const R = rh;
       let hiF = 0.5 * (T + 61.0 + ((T - 68.0) * 1.2) + (R * 0.094));
@@ -931,9 +1019,9 @@
       if ((hiF + T) / 2 >= 80) {
         usedSimple = false;
         hiF = -42.379 + 2.04901523 * T + 10.14333127 * R
-              - 0.22475541 * T * R - 0.00683783 * T * T
-              - 0.05481717 * R * R + 0.00122874 * T * T * R
-              + 0.00085282 * T * R * R - 0.00000199 * T * T * R * R;
+          - 0.22475541 * T * R - 0.00683783 * T * T
+          - 0.05481717 * R * R + 0.00122874 * T * T * R
+          + 0.00085282 * T * R * R - 0.00000199 * T * T * R * R;
 
         if (R < 13 && T >= 80 && T <= 112) {
           hiF -= ((13 - R) / 4) * Math.sqrt((17 - Math.abs(T - 95)) / 17);
@@ -963,14 +1051,23 @@
       return dirs[idx];
     }
 
+    function azimuthToThaiCardinal(deg) {
+      const thDirs = {
+        N: 'เหนือ', NNE: 'เหนือ-ตะวันออกเฉียงเหนือ', NE: 'ตะวันออกเฉียงเหนือ', ENE: 'ตะวันออก-ตะวันออกเฉียงเหนือ',
+        E: 'ตะวันออก', ESE: 'ตะวันออก-ตะวันออกเฉียงใต้', SE: 'ตะวันออกเฉียงใต้', SSE: 'ใต้-ตะวันออกเฉียงใต้',
+        S: 'ใต้', SSW: 'ใต้-ตะวันตกเฉียงใต้', SW: 'ตะวันตกเฉียงใต้', WSW: 'ตะวันตก-ตะวันตกเฉียงใต้',
+        W: 'ตะวันตก', WNW: 'ตะวันตก-ตะวันตกเฉียงเหนือ', NW: 'ตะวันตกเฉียงเหนือ', NNW: 'เหนือ-ตะวันตกเฉียงเหนือ'
+      };
+      const code = azimuthToCardinal(deg);
+      return `${code} (${thDirs[code]})`;
+    }
+
     function getWindFlowAzimuth(az, mode) {
-      // Returns the direction the arrow points TO (0 = North, clockwise)
       const norm = ((az % 360) + 360) % 360;
       return mode === 'from' ? (norm + 180) % 360 : norm;
     }
 
     function getWindArrowSize(speedMs) {
-      // Scales cleanly between 28px and 68px proportional to wind speed (m/s)
       const clamped = Math.max(0, Math.min(speedMs, 10));
       return Math.round(28 + clamped * 4.0);
     }
@@ -1021,24 +1118,21 @@
     }
 
     // =========================================================================
-    // 3. Initial Sample Prototype State (Clearly Labeled as Prototype Data)
+    // 3. Initial Sample Prototype State
     // =========================================================================
     const INITIAL_POINTS = [
-      // Heat Index sample points
       { id: 'HI-01', type: 'heat_index', name: 'HI-01 ใต้ร่มไม้ทิศเหนือ', lat: 13.86877, lon: 100.48227, surveyTime: '2026-12-18T10:30', tempC: 29.5, rh: 62, note: '[ตัวอย่าง] ใต้ร่มเงาไม้พุ่มและไม้ยืนต้น อากาศถ่ายเทดี' },
       { id: 'HI-02', type: 'heat_index', name: 'HI-02 ลานกลางแจ้ง', lat: 13.86851, lon: 100.48261, surveyTime: '2026-12-18T13:15', tempC: 33.8, rh: 58, note: '[ตัวอย่าง] ลานกลางแจ้งพื้นหินเกล็ด รับแดดตรงช่วงบ่าย' },
       { id: 'HI-03', type: 'heat_index', name: 'HI-03 มุมตะวันตกติดถนน', lat: 13.86827, lon: 100.48227, surveyTime: '2026-12-18T14:20', tempC: 35.6, rh: 55, note: '[ตัวอย่าง] สะสมความร้อนจากพื้นแอสฟัลต์ฝั่งตะวันตก' },
       { id: 'HI-04', type: 'heat_index', name: 'HI-04 แนวรั้วตะวันออก', lat: 13.86871, lon: 100.48293, surveyTime: '2026-12-18T11:00', tempC: 31.2, rh: 65, note: '[ตัวอย่าง] ช่วงสายมีร่มเงาจากอาคารข้างเคียง' },
       { id: 'HI-05', type: 'heat_index', name: 'HI-05 พื้นที่ชื้นใกล้ร่องน้ำ', lat: 13.86822, lon: 100.48293, surveyTime: '2026-12-18T13:45', tempC: 32.0, rh: 72, note: '[ตัวอย่าง] ความชื้นสัมพัทธ์สูงจากแนวระบายน้ำ' },
 
-      // Wind sample points (showing varied azimuths and speeds in m/s)
       { id: 'W-01', type: 'wind', name: 'W-01 ช่องลมทิศใต้', lat: 13.86821, lon: 100.48249, surveyTime: '2026-12-18T13:20', windAz: 195, windMode: 'from', windSpeed: 4.6, windHeight: 1.5, note: '[ตัวอย่าง] ลมประจำถิ่นพัดเข้าจากทิศใต้-ตะวันตกเฉียงใต้' },
       { id: 'W-02', type: 'wind', name: 'W-02 ลานกลางโครงการ', lat: 13.86839, lon: 100.48245, surveyTime: '2026-12-18T13:25', windAz: 215, windMode: 'from', windSpeed: 3.1, windHeight: 1.5, note: '[ตัวอย่าง] ความเร็วลดลงเล็กน้อยบริเวณกลางลาน' },
       { id: 'W-03', type: 'wind', name: 'W-03 หลังแนวพุ่มไม้', lat: 13.86876, lon: 100.48249, surveyTime: '2026-12-18T13:30', windAz: 225, windMode: 'from', windSpeed: 1.1, windHeight: 1.5, note: '[ตัวอย่าง] จุดอับลมหลังแนวต้นไม้ทึบ' },
       { id: 'W-04', type: 'wind', name: 'W-04 มุมตะวันออกเฉียงใต้', lat: 13.86838, lon: 100.48295, surveyTime: '2026-12-18T13:35', windAz: 155, windMode: 'from', windSpeed: 2.4, windHeight: 1.5, note: '[ตัวอย่าง] ลมเบี่ยงแนวตามช่องอาคาร' },
       { id: 'W-05', type: 'wind', name: 'W-05 โถงเปิดมุมเหนือ', lat: 13.86877, lon: 100.48273, surveyTime: '2026-12-18T13:40', windAz: 205, windMode: 'from', windSpeed: 5.4, windHeight: 2.0, note: '[ตัวอย่าง] เกิดเอฟเฟกต์ช่องลมเร่งความเร็ว (Venturi)' },
 
-      // Inclinometer Slope sample points
       { id: 'S-01', type: 'slope', name: 'S-01 ขอบลานทิศเหนือ', lat: 13.86861, lon: 100.48271, surveyTime: '2026-12-18T09:15', slopeAz: 135, slopeDeg: 2.4, surface: 'ลานดินเดิม', note: '[ตัวอย่าง] ลาดลงเบาๆ ไปทางตะวันออกเฉียงใต้' },
       { id: 'S-02', type: 'slope', name: 'S-02 เนินดินกลางฝั่งตก', lat: 13.86853, lon: 100.48227, surveyTime: '2026-12-18T09:30', slopeAz: 95, slopeDeg: 5.2, surface: 'หญ้าปกคลุม', note: '[ตัวอย่าง] ความลาดปานกลางเข้าสู่กลางแปลง' },
       { id: 'S-03', type: 'slope', name: 'S-03 ขอบคันดินร่องน้ำ', lat: 13.86824, lon: 100.48272, surveyTime: '2026-12-18T09:45', slopeAz: 165, slopeDeg: 11.4, surface: 'คันดินอัดแน่น', note: '[ตัวอย่าง] ขอบสโลปก่อนลงร่องระบายน้ำ' },
@@ -1047,16 +1141,16 @@
 
     let state = {
       points: [...INITIAL_POINTS],
-      crsMode: 'latlon', // 'latlon' | 'utm'
-      basemap: 'topo',   // 'topo' | 'imagery' | 'street'
-      placementMode: null, // null | 'heat_index' | 'wind' | 'slope' | 'polygon'
+      crsMode: 'latlon',
+      basemap: 'topo',
+      placementMode: null,
       draftPolygon: [],
       layers: {
         heat_index: true,
         wind: true,
         slope: true,
         boundary: true,
-        grid: true
+        grid: false // ปิดเส้นกริดแผนที่ในหน้าเริ่มต้น
       },
       filterType: 'all',
       pendingDeleteId: null,
@@ -1085,20 +1179,29 @@
     // =========================================================================
     // 4. Leaflet Map Initialization & Layers
     // =========================================================================
+    const BASEMAP_URLS = {
+      topo: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',
+      imagery: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+      street: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}'
+    };
+
     const BASEMAPS = {
-      topo: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', {
+      topo: L.tileLayer(BASEMAP_URLS.topo, {
         maxNativeZoom: 19,
         maxZoom: 21,
+        crossOrigin: 'anonymous',
         attribution: 'Tiles &copy; Esri — World Topographic Map'
       }),
-      imagery: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+      imagery: L.tileLayer(BASEMAP_URLS.imagery, {
         maxNativeZoom: 19,
         maxZoom: 21,
+        crossOrigin: 'anonymous',
         attribution: 'Tiles &copy; Esri — World Imagery'
       }),
-      street: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+      street: L.tileLayer(BASEMAP_URLS.street, {
         maxNativeZoom: 19,
         maxZoom: 21,
+        crossOrigin: 'anonymous',
         attribution: 'Tiles &copy; Esri — World Street Map'
       })
     };
@@ -1211,7 +1314,6 @@
       updateBoundaryControls();
     }
 
-    // Dynamic Coordinate Grid Overlay (WGS84 Lat/Lon OR UTM 47N)
     function chooseNiceStep(span, targetLines = 5) {
       const rough = span / targetLines;
       const pow = Math.pow(10, Math.floor(Math.log10(rough)));
@@ -1264,7 +1366,6 @@
           }).addTo(layerGroups.grid);
         }
       } else {
-        // UTM 47N (meters)
         const sw = latLonToUtm(s, w);
         const ne = latLonToUtm(n, e);
         const nw = latLonToUtm(n, w);
@@ -1307,7 +1408,6 @@
       }
     }
 
-    // Marker SVG Builders
     function createWindArrowSvg(flowAzimuthDeg, speedMs, sizePx) {
       const color = getWindColor(speedMs);
       return `
@@ -1423,10 +1523,10 @@
         } else if (p.type === 'wind') {
           countWind++;
           windSpeeds.push(p.windSpeed);
-          const flowAz = getWindFlowAzimuth(p.windAz, p.windMode);
           windCos += Math.cos(p.windAz * Math.PI / 180) * p.windSpeed;
           windSin += Math.sin(p.windAz * Math.PI / 180) * p.windSpeed;
           if (state.layers.wind) {
+            const flowAz = getWindFlowAzimuth(p.windAz, p.windMode);
             const size = getWindArrowSize(p.windSpeed);
             const icon = L.divIcon({
               className: 'custom-marker',
@@ -1461,13 +1561,11 @@
         }
       });
 
-      // Update counts
       document.getElementById('countHI').textContent = countHI;
       document.getElementById('countWind').textContent = countWind;
       document.getElementById('countSlope').textContent = countSlope;
       document.getElementById('totalPointsCount').textContent = state.points.length;
 
-      // Update KPIs
       if (hiVals.length) {
         const avg = hiVals.reduce((a, b) => a + b, 0) / hiVals.length;
         const max = Math.max(...hiVals);
@@ -1771,9 +1869,165 @@
     });
 
     // =========================================================================
-    // 6. CORS-Safe Architectural JPEG Export Sheet (1400 x 920)
+    // 5.5 Compass Viewer Tool (iOS / Android DeviceOrientation + Manual Slider)
     // =========================================================================
-    function renderExportCanvas() {
+    const compassModal = document.getElementById('compassModal');
+    const compassDial = document.getElementById('compassDial');
+    const compassDegText = document.getElementById('compassDegText');
+    const compassCardinalText = document.getElementById('compassCardinalText');
+    const compassSensorStatus = document.getElementById('compassSensorStatus');
+    const compassManualSlider = document.getElementById('compassManualSlider');
+    const compassTargetLabel = document.getElementById('compassTargetLabel');
+
+    let compassTargetInputId = null;
+    let currentCompassHeading = 0;
+    let compassSensorActive = false;
+
+    // Generate degree ticks on the compass dial
+    (function buildCompassTicks() {
+      const g = document.getElementById('compassTicks');
+      let svg = '';
+      for (let d = 0; d < 360; d += 5) {
+        const isMajor = d % 30 === 0;
+        const isMid = d % 15 === 0 && !isMajor;
+        const rOuter = 94;
+        const rInner = isMajor ? 82 : (isMid ? 86 : 90);
+        const rad = (d - 90) * Math.PI / 180;
+        const x1 = 120 + rOuter * Math.cos(rad);
+        const y1 = 120 + rOuter * Math.sin(rad);
+        const x2 = 120 + rInner * Math.cos(rad);
+        const y2 = 120 + rInner * Math.sin(rad);
+        const stroke = d === 0 ? '#ef4444' : (isMajor ? '#cbd5e1' : '#475569');
+        const width = isMajor ? 2.2 : 1;
+        svg += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${stroke}" stroke-width="${width}" />`;
+      }
+      g.innerHTML = svg;
+    })();
+
+    function setCompassHeading(deg) {
+      const norm = Math.round(((deg % 360) + 360) % 360);
+      currentCompassHeading = norm;
+      compassDial.style.transform = `rotate(${-norm}deg)`;
+      compassDegText.textContent = norm;
+      compassCardinalText.textContent = azimuthToThaiCardinal(norm);
+      compassManualSlider.value = norm;
+    }
+
+    function handleDeviceOrientation(ev) {
+      let heading = null;
+      if (typeof ev.webkitCompassHeading === 'number') {
+        // iOS Safari
+        heading = ev.webkitCompassHeading;
+      } else if (typeof ev.alpha === 'number') {
+        // Android Chrome / standard absolute orientation
+        heading = (360 - ev.alpha) % 360;
+      }
+      if (heading !== null && !isNaN(heading)) {
+        compassSensorActive = true;
+        setCompassHeading(heading);
+        compassSensorStatus.textContent = 'กำลังอ่านค่าจากเซนเซอร์เข็มทิศมือถือ';
+      }
+    }
+
+    function startCompassSensor() {
+      if (typeof DeviceOrientationEvent === 'undefined') {
+        compassSensorStatus.textContent = 'อุปกรณ์นี้ไม่รองรับเซนเซอร์เข็มทิศ (ใช้แถบเลื่อนแทนได้)';
+        return;
+      }
+      if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+        DeviceOrientationEvent.requestPermission()
+          .then(res => {
+            if (res === 'granted') {
+              window.addEventListener('deviceorientation', handleDeviceOrientation, true);
+              compassSensorStatus.textContent = 'อนุญาตแล้ว — หมุนมือถือเพื่อวัดมุม';
+            } else {
+              compassSensorStatus.textContent = 'ไม่ได้รับสิทธิ์เซนเซอร์ (ใช้แถบเลื่อนแทนได้)';
+            }
+          })
+          .catch(() => {
+            compassSensorStatus.textContent = 'ไม่สามารถขอสิทธิ์เซนเซอร์ได้ (ต้องเปิดผ่าน HTTPS)';
+          });
+      } else {
+        window.addEventListener('deviceorientationabsolute', handleDeviceOrientation, true);
+        window.addEventListener('deviceorientation', handleDeviceOrientation, true);
+        compassSensorStatus.textContent = 'กำลังเชื่อมต่อเซนเซอร์... (หากค่าไม่ขยับให้ใช้แถบเลื่อน)';
+      }
+    }
+
+    function stopCompassSensor() {
+      window.removeEventListener('deviceorientationabsolute', handleDeviceOrientation, true);
+      window.removeEventListener('deviceorientation', handleDeviceOrientation, true);
+      compassSensorActive = false;
+    }
+
+    function openCompassFor(targetInputId) {
+      compassTargetInputId = targetInputId;
+      const targetEl = document.getElementById(targetInputId);
+      const initialVal = parseFloat(targetEl.value);
+      setCompassHeading(!isNaN(initialVal) ? initialVal : 0);
+      compassTargetLabel.textContent = targetInputId === 'inpWindAz'
+        ? 'สำหรับบันทึกระดับมุม Azimuth ของลม'
+        : 'สำหรับบันทึกระดับมุมทิศทางความลาดชัน';
+      compassModal.classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeCompass() {
+      stopCompassSensor();
+      compassModal.classList.add('hidden');
+    }
+
+    document.querySelectorAll('.open-compass-btn').forEach(btn => {
+      btn.addEventListener('click', () => openCompassFor(btn.dataset.compassTarget));
+    });
+    document.getElementById('btnStartCompassSensor').addEventListener('click', startCompassSensor);
+    document.getElementById('compassManualSlider').addEventListener('input', e => {
+      setCompassHeading(parseInt(e.target.value, 10) || 0);
+    });
+    document.getElementById('btnCloseCompass').addEventListener('click', closeCompass);
+    document.getElementById('btnCancelCompass').addEventListener('click', closeCompass);
+    document.getElementById('btnApplyCompass').addEventListener('click', () => {
+      if (compassTargetInputId) {
+        const targetEl = document.getElementById(compassTargetInputId);
+        targetEl.value = currentCompassHeading;
+        updateModalPreviewsAndValidate();
+        showToast(`นำค่ามุม ${currentCompassHeading}° จากเข็มทิศไปใช้แล้ว`);
+      }
+      closeCompass();
+    });
+
+    // =========================================================================
+    // 6. CORS-Safe Architectural JPEG Export Sheet WITH Basemap Tiles (1400 x 920)
+    // =========================================================================
+    function latLonToTileFloat(lat, lon, zoom) {
+      const n = Math.pow(2, zoom);
+      const x = (lon + 180) / 360 * n;
+      const latRad = lat * Math.PI / 180;
+      const y = (1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2 * n;
+      return { x, y };
+    }
+
+    function tileToLatLon(x, y, zoom) {
+      const n = Math.pow(2, zoom);
+      const lon = x / n * 360 - 180;
+      const latRad = Math.atan(Math.sinh(Math.PI * (1 - 2 * y / n)));
+      return { lat: latRad * 180 / Math.PI, lon };
+    }
+
+    function loadImageCors(url) {
+      return new Promise(resolve => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = url;
+      });
+    }
+
+    async function renderExportCanvas() {
+      const loadingBadge = document.getElementById('exportLoadingBadge');
+      loadingBadge.classList.remove('hidden');
+
       const canvas = document.getElementById('exportCanvas');
       const ctx = canvas.getContext('2d');
       const W = canvas.width, H = canvas.height;
@@ -1787,11 +2041,10 @@
       ctx.lineWidth = 2;
       ctx.strokeRect(16, 16, W - 32, H - 32);
 
-      // Layout: Map frame (left) + Legend & Title panel (right)
       const mapX = 48, mapY = 48, mapW = 960, mapH = 824;
       const panelX = mapX + mapW + 24, panelW = W - panelX - 36;
 
-      // Determine projection bounds in UTM meters (uniform aspect ratio!)
+      // Determine projection bounds in UTM meters
       const allLatLons = [...SITE_BOUNDARY, ...state.points.map(p => [p.lat, p.lon])];
       if (!allLatLons.length) allLatLons.push(SITE_CENTER);
       const utmPts = allLatLons.map(([la, lo]) => latLonToUtm(la, lo));
@@ -1804,7 +2057,7 @@
       minE -= pad; maxE += pad; minN -= pad; maxN += pad;
 
       const spanE = maxE - minE, spanN = maxN - minN;
-      const scale = Math.min(mapW / spanE, mapH / spanN); // pixels per meter
+      const scale = Math.min(mapW / spanE, mapH / spanN); // px per meter
       const drawW = spanE * scale, drawH = spanN * scale;
       const offX = mapX + (mapW - drawW) / 2;
       const offY = mapY + (mapH - drawH) / 2;
@@ -1818,40 +2071,87 @@
       };
 
       // Map box background
-      ctx.fillStyle = '#ffffff';
+      ctx.fillStyle = '#e2e8f0';
       ctx.fillRect(mapX, mapY, mapW, mapH);
       ctx.save();
       ctx.beginPath();
       ctx.rect(mapX, mapY, mapW, mapH);
       ctx.clip();
 
-      // Grid lines
-      const gridStep = chooseNiceStep(Math.max(spanE, spanN), 6);
-      ctx.strokeStyle = '#e2e8f0';
-      ctx.lineWidth = 1;
-      ctx.setLineDash([5, 5]);
-      ctx.font = '600 11px Inter, sans-serif';
-      ctx.fillStyle = '#64748b';
+      // ---- Draw Basemap Tiles matching current map bounds ----
+      const fullMinE = minE - (offX - mapX) / scale;
+      const fullMaxE = fullMinE + mapW / scale;
+      const fullMaxN = maxN + (offY - mapY) / scale;
+      const fullMinN = fullMaxN - mapH / scale;
+      const nwLL = utmToLatLon(fullMinE, fullMaxN);
+      const seLL = utmToLatLon(fullMaxE, fullMinN);
 
-      const eStart = Math.floor(minE / gridStep) * gridStep;
-      for (let ev = eStart; ev <= maxE + gridStep; ev += gridStep) {
-        const x = offX + (ev - minE) * scale;
-        ctx.beginPath(); ctx.moveTo(x, mapY); ctx.lineTo(x, mapY + mapH); ctx.stroke();
-        const label = state.crsMode === 'utm'
-          ? `E ${Math.round(ev)}`
-          : `${utmToLatLon(ev, (minN + maxN) / 2).lon.toFixed(5)}°E`;
-        ctx.fillText(label, x + 4, mapY + 16);
+      const metersPerPx = 1 / scale;
+      const centerLat = (nwLL.lat + seLL.lat) / 2;
+      const rawZ = Math.log2((156543.03392 * Math.cos(centerLat * Math.PI / 180)) / metersPerPx);
+      const tileZoom = Math.max(1, Math.min(19, Math.round(rawZ)));
+
+      const tNW = latLonToTileFloat(nwLL.lat, nwLL.lon, tileZoom);
+      const tSE = latLonToTileFloat(seLL.lat, seLL.lon, tileZoom);
+      const xStart = Math.floor(tNW.x);
+      const xEnd = Math.floor(tSE.x);
+      const yStart = Math.floor(tNW.y);
+      const yEnd = Math.floor(tSE.y);
+
+      const urlTemplate = BASEMAP_URLS[state.basemap] || BASEMAP_URLS.topo;
+      const tileJobs = [];
+      for (let tx = xStart; tx <= xEnd; tx++) {
+        for (let ty = yStart; ty <= yEnd; ty++) {
+          const url = urlTemplate.replace('{z}', tileZoom).replace('{x}', tx).replace('{y}', ty);
+          tileJobs.push({ tx, ty, promise: loadImageCors(url) });
+        }
       }
-      const nStart = Math.floor(minN / gridStep) * gridStep;
-      for (let nv = nStart; nv <= maxN + gridStep; nv += gridStep) {
-        const y = offY + (maxN - nv) * scale;
-        ctx.beginPath(); ctx.moveTo(mapX, y); ctx.lineTo(mapX + mapW, y); ctx.stroke();
-        const label = state.crsMode === 'utm'
-          ? `N ${Math.round(nv)}`
-          : `${utmToLatLon((minE + maxE) / 2, nv).lat.toFixed(5)}°N`;
-        ctx.fillText(label, mapX + 6, y - 5);
+
+      const loadedTiles = await Promise.all(tileJobs.map(async j => ({ ...j, img: await j.promise })));
+      loadedTiles.forEach(({ tx, ty, img }) => {
+        if (!img) return;
+        const tl = tileToLatLon(tx, ty, tileZoom);
+        const br = tileToLatLon(tx + 1, ty + 1, tileZoom);
+        const p1 = toXY(tl.lat, tl.lon);
+        const p2 = toXY(br.lat, br.lon);
+        ctx.drawImage(img, p1.x, p1.y, (p2.x - p1.x) + 0.8, (p2.y - p1.y) + 0.8);
+      });
+
+      // Slight overlay so markers and labels stay super readable over satellite imagery
+      if (state.basemap === 'imagery') {
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.08)';
+        ctx.fillRect(mapX, mapY, mapW, mapH);
       }
-      ctx.setLineDash([]);
+
+      // Grid lines (drawn only if enabled)
+      if (state.layers.grid) {
+        const gridStep = chooseNiceStep(Math.max(spanE, spanN), 6);
+        ctx.strokeStyle = state.basemap === 'imagery' ? 'rgba(255,255,255,0.55)' : 'rgba(51,65,85,0.38)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([5, 5]);
+        ctx.font = '600 11px Inter, sans-serif';
+        ctx.fillStyle = state.basemap === 'imagery' ? '#f8fafc' : '#334155';
+
+        const eStart = Math.floor(minE / gridStep) * gridStep;
+        for (let ev = eStart; ev <= maxE + gridStep; ev += gridStep) {
+          const x = offX + (ev - minE) * scale;
+          ctx.beginPath(); ctx.moveTo(x, mapY); ctx.lineTo(x, mapY + mapH); ctx.stroke();
+          const label = state.crsMode === 'utm'
+            ? `E ${Math.round(ev)}`
+            : `${utmToLatLon(ev, (minN + maxN) / 2).lon.toFixed(5)}°E`;
+          ctx.fillText(label, x + 4, mapY + 16);
+        }
+        const nStart = Math.floor(minN / gridStep) * gridStep;
+        for (let nv = nStart; nv <= maxN + gridStep; nv += gridStep) {
+          const y = offY + (maxN - nv) * scale;
+          ctx.beginPath(); ctx.moveTo(mapX, y); ctx.lineTo(mapX + mapW, y); ctx.stroke();
+          const label = state.crsMode === 'utm'
+            ? `N ${Math.round(nv)}`
+            : `${utmToLatLon((minE + maxE) / 2, nv).lat.toFixed(5)}°N`;
+          ctx.fillText(label, mapX + 6, y - 5);
+        }
+        ctx.setLineDash([]);
+      }
 
       // Site Boundary
       if (state.layers.boundary && SITE_BOUNDARY.length >= 3) {
@@ -1861,10 +2161,10 @@
           if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
         });
         ctx.closePath();
-        ctx.fillStyle = 'rgba(99, 102, 241, 0.08)';
+        ctx.fillStyle = 'rgba(99, 102, 241, 0.14)';
         ctx.fill();
         ctx.strokeStyle = '#4338ca';
-        ctx.lineWidth = 2.5;
+        ctx.lineWidth = 3;
         ctx.setLineDash([10, 6]);
         ctx.stroke();
         ctx.setLineDash([]);
@@ -1884,8 +2184,8 @@
           ctx.fillText(`${hi.hiC.toFixed(1)}`, x, y - 3);
           ctx.font = '500 9px Inter, sans-serif';
           ctx.fillText('°C', x, y + 9);
-          ctx.fillStyle = '#0f172a'; ctx.font = '600 10px Inter, sans-serif';
-          ctx.fillText(p.id, x, y + 32);
+          // White pill badge for readability over basemap
+          drawPillLabel(ctx, p.id, x, y + 32, '#0f172a');
         } else if (p.type === 'wind' && state.layers.wind) {
           const flowAz = getWindFlowAzimuth(p.windAz, p.windMode);
           const sz = getWindArrowSize(p.windSpeed) * 0.95;
@@ -1903,26 +2203,25 @@
           ctx.lineTo(-sz * 0.26, sz * 0.04);
           ctx.closePath();
           ctx.fillStyle = color; ctx.fill();
-          ctx.lineWidth = 2; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+          ctx.lineWidth = 2.5; ctx.strokeStyle = '#ffffff'; ctx.stroke();
           ctx.restore();
-          ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-          ctx.fillStyle = '#0369a1'; ctx.font = '700 10px Inter, sans-serif';
-          ctx.fillText(`${p.windSpeed.toFixed(1)} m/s (${p.windAz}°)`, x, y + sz / 2 + 4);
+          drawPillLabel(ctx, `${p.windSpeed.toFixed(1)} m/s (${p.windAz}°)`, x, y + sz / 2 + 12, '#0369a1');
         } else if (p.type === 'slope' && state.layers.slope) {
           const m = getSlopeMetrics(p.slopeDeg);
           const sz = 36 + Math.min(p.slopeDeg, 20) * 0.8;
           ctx.save();
           ctx.translate(x, y);
           ctx.rotate(p.slopeAz * Math.PI / 180);
-          ctx.strokeStyle = m.tier.color; ctx.lineWidth = 5; ctx.lineCap = 'round';
+          ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 8; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(0, sz * 0.4); ctx.lineTo(0, -sz * 0.2); ctx.stroke();
+          ctx.strokeStyle = m.tier.color; ctx.lineWidth = 5;
           ctx.beginPath(); ctx.moveTo(0, sz * 0.4); ctx.lineTo(0, -sz * 0.2); ctx.stroke();
           ctx.beginPath(); ctx.moveTo(-sz * 0.22, sz * 0.4); ctx.lineTo(sz * 0.22, sz * 0.4); ctx.stroke();
           ctx.beginPath(); ctx.moveTo(0, -sz * 0.45); ctx.lineTo(sz * 0.22, -sz * 0.08); ctx.lineTo(-sz * 0.22, -sz * 0.08); ctx.closePath();
           ctx.fillStyle = m.tier.color; ctx.fill();
+          ctx.lineWidth = 2; ctx.strokeStyle = '#ffffff'; ctx.stroke();
           ctx.restore();
-          ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-          ctx.fillStyle = m.tier.color; ctx.font = '700 10px Inter, sans-serif';
-          ctx.fillText(`${p.slopeDeg.toFixed(1)}° (${m.pct}%)`, x, y + sz / 2 + 4);
+          drawPillLabel(ctx, `${p.slopeDeg.toFixed(1)}° (${m.pct}%)`, x, y + sz / 2 + 12, m.tier.color);
         }
       });
 
@@ -2029,6 +2328,25 @@
       ctx.fillText(`วันที่ส่งออก: ${new Date().toLocaleDateString('th-TH')}`, panelX + 12, metaY + 86);
       ctx.fillStyle = '#64748b'; ctx.font = '500 10px "Noto Sans Thai", sans-serif';
       wrapText(ctx, 'สื่อการสอนพัฒนาโดย พรชัย โลหะพิริยกุล และ ณัชชา โลหะพิริยกุล คณะวิศวกรรมศาสตร์และสถาปัตยกรรมศาสตร์ มหาวิทยาลัยเทคโนโลยีราชมงคลสุวรรณภูมิ', panelX + 12, metaY + 104, panelW - 24, 13);
+
+      loadingBadge.classList.add('hidden');
+    }
+
+    function drawPillLabel(ctx, text, cx, cy, color) {
+      ctx.font = '700 10px Inter, sans-serif';
+      const w = ctx.measureText(text).width + 10;
+      const h = 16;
+      ctx.fillStyle = 'rgba(255,255,255,0.92)';
+      ctx.strokeStyle = 'rgba(148,163,184,0.7)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(cx - w / 2, cy - h / 2, w, h, 4);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = color;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, cx, cy + 0.5);
     }
 
     function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
@@ -2138,12 +2456,10 @@
     document.getElementById('btnLayersMobile').addEventListener('click', () => setSidebarOpen(sidebarEl.classList.contains('collapsed')));
     sidebarBackdrop.addEventListener('click', () => setSidebarOpen(false));
 
-    // Sync mobile bottom dock active styles
     document.querySelectorAll('.mob-mode-btn').forEach(btn => {
       btn.addEventListener('click', () => setPlacementMode(btn.dataset.mode));
     });
 
-    // GPS Locate helper (works cleanly on mobile field survey)
     let gpsMarker = null;
     let gpsCircle = null;
     function locateUserGps() {
@@ -2426,8 +2742,8 @@
 
     // JPEG Export Modal
     document.getElementById('btnExportJpeg').addEventListener('click', () => {
-      renderExportCanvas();
       document.getElementById('exportModal').classList.remove('hidden');
+      renderExportCanvas();
     });
     document.getElementById('btnCloseExportModal').addEventListener('click', () => document.getElementById('exportModal').classList.add('hidden'));
     document.getElementById('btnRefreshExport').addEventListener('click', renderExportCanvas);
@@ -2442,7 +2758,6 @@
       a.remove();
       showToast('ส่งออกไฟล์แผนที่ JPEG เรียบร้อยแล้ว');
     });
-
 
     // Polygon Boundary Drawing Tool
     document.getElementById('btnDrawPolygon').addEventListener('click', () => {
@@ -2503,7 +2818,7 @@
       showToast(`ย้ายไปยังพิกัด ${lat.toFixed(5)}, ${lon.toFixed(5)}`);
     });
 
-    // Initial render (collapse sidebar drawer automatically on narrow/mobile screens)
+    // Initial render
     if (isMobileView()) {
       sidebarEl.classList.add('collapsed');
     }
