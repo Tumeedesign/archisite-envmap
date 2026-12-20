@@ -22,7 +22,7 @@
     button, select, input, textarea { touch-action: manipulation; }
     .app-shell { display: flex; flex-direction: column; height: 100vh; height: 100dvh; width: 100%; padding-top: env(safe-area-inset-top); }
     .map-workspace { display: flex; flex: 1 1 auto; min-height: 0; position: relative; overflow: hidden; }
-    #map { flex: 1 1 auto; width: 100%; height: 100%; min-height: 400px; background: #e2e8f0; z-index: 1; }
+    #map { flex: 1 1 auto; height: 100%; min-height: 260px; background: #e2e8f0; z-index: 1; }
     .sidebar-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.38); backdrop-filter: blur(1px); z-index: 550; display: none; }
     .sidebar-backdrop.open { display: block; }
     .mobile-dock {
@@ -46,6 +46,8 @@
       .sidebar { position: fixed; left: 0; top: 0; bottom: 0; width: min(340px, 88vw); z-index: 600; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); box-shadow: 0 12px 32px rgba(15, 23, 42, 0.24); }
       .sidebar.collapsed { margin-left: 0; transform: translateX(-105%); }
     }
+    .grid-label-icon { background: transparent !important; border: none !important; box-shadow: none !important; pointer-events: none; }
+    .grid-label { font-family: 'Inter', monospace; font-size: 10px; font-weight: 600; color: #1e293b; background: rgba(255, 255, 255, 0.85); padding: 1px 4px; border-radius: 3px; white-space: nowrap; border: 1px solid rgba(148, 163, 184, 0.55); }
     .custom-marker { background: transparent !important; border: none !important; }
     .marker-hi { display: flex; flex-direction: column; align-items: center; transform: translate(-50%, -50%); transition: transform 0.15s ease; }
     .marker-hi:hover { transform: translate(-50%, -50%) scale(1.1); }
@@ -249,7 +251,7 @@
       </aside>
 
       <!-- Map Area -->
-      <div class="relative flex-1 flex flex-col min-w-0 h-full">
+      <div class="relative flex-1 flex flex-col min-w-0">
         <div id="placementBanner" class="hidden absolute top-3 left-1/2 -translate-x-1/2 z-[400] max-w-[94vw] bg-slate-900 text-white px-3.5 py-2 rounded-2xl shadow-lg flex items-center gap-2.5 text-xs font-semibold">
           <span id="placementBannerText">คลิกบนแผนที่เพื่อวางจุดสำรวจ</span>
           <button id="btnCancelPlacement" type="button" class="px-2 py-0.5 rounded-full bg-white/20 hover:bg-white/30" data-i18n="cancel">ยกเลิก</button>
@@ -359,4 +361,658 @@
             <div>
               <div class="flex items-center justify-between mb-1">
                 <label class="block text-xs font-semibold text-slate-700">Azimuth (°)</label>
-                <button type="button" data-compass-target="inpWindAz" class="open-compass-btn text-[10px] font-semibold px-1.5 py-0.5 rounded bg-sky-100 text-sky-800" data-i18n="btn_
+                <button type="button" data-compass-target="inpWindAz" class="open-compass-btn text-[10px] font-semibold px-1.5 py-0.5 rounded bg-sky-100 text-sky-800" data-i18n="btn_compass">เข็มทิศ</button>
+              </div>
+              <input id="inpWindAz" type="number" step="1" min="0" max="359" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Speed (m/s)</label>
+              <input id="inpWindSpeed" type="number" step="0.1" min="0" max="60" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Slope -->
+        <div id="fieldsSlope" class="hidden space-y-3 pt-2 border-t border-slate-100">
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="block text-xs font-semibold text-slate-700">Downhill (°)</label>
+                <button type="button" data-compass-target="inpSlopeAz" class="open-compass-btn text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800" data-i18n="btn_compass">เข็มทิศ</button>
+              </div>
+              <input id="inpSlopeAz" type="number" step="1" min="0" max="359" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Slope (°)</label>
+              <input id="inpSlopeDeg" type="number" step="0.1" min="0" max="89.9" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Noise (dB) -->
+        <div id="fieldsNoise" class="hidden space-y-3 pt-2 border-t border-slate-100">
+          <div class="flex items-center justify-between">
+            <label class="block text-xs font-semibold text-slate-700" data-i18n="field_noise_db">ระดับความดังเสียง (dB)</label>
+            <button id="btnOpenSoundMeter" type="button" class="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-rose-100 text-rose-800 hover:bg-rose-200 transition">
+              <i data-lucide="mic" class="w-3.5 h-3.5"></i>
+              <span data-i18n="btn_mic_meter">เปิดไมโครโฟนวัดเสียง</span>
+            </button>
+          </div>
+          <input id="inpNoiseDb" type="number" step="0.1" min="0" max="140" class="w-full text-sm font-mono border border-slate-300 rounded-lg px-3 py-2" placeholder="เช่น 62.5" />
+          <div id="previewNoiseBox" class="rounded-xl p-3 border text-xs font-semibold bg-slate-50 border-slate-200"></div>
+        </div>
+
+        <!-- Light (Lux) -->
+        <div id="fieldsLight" class="hidden space-y-3 pt-2 border-t border-slate-100">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1" data-i18n="field_light_zone">ประเภทสถานที่ (เกณฑ์ WHO สาธารณะ)</label>
+            <select id="inpLightZone" class="w-full text-xs border border-slate-300 rounded-lg px-2.5 py-2 bg-white">
+              <option value="parking" data-i18n="zone_parking">ที่จอดรถ (มาตรฐาน ≥ 10 Lux)</option>
+              <option value="road" data-i18n="zone_road">ถนน (มาตรฐาน ≥ 15 Lux)</option>
+              <option value="intersection" data-i18n="zone_intersection">ถนนทางแยก (มาตรฐาน ≥ 20 Lux)</option>
+              <option value="walkway" data-i18n="zone_walkway">ทางเดินเท้า (มาตรฐาน ≥ 5 Lux)</option>
+            </select>
+          </div>
+          <div class="flex items-center justify-between">
+            <label class="block text-xs font-semibold text-slate-700" data-i18n="field_light_lux">ค่าความสว่าง (Lux)</label>
+            <button id="btnOpenLightMeter" type="button" class="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 hover:bg-amber-200 transition">
+              <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+              <span data-i18n="btn_cam_meter">เปิดกล้องวัดแสง</span>
+            </button>
+          </div>
+          <input id="inpLightLux" type="number" step="0.1" min="0" max="100000" class="w-full text-sm font-mono border border-slate-300 rounded-lg px-3 py-2" placeholder="เช่น 18.0" />
+          <div id="previewLightBox" class="rounded-xl p-3 border text-xs font-semibold bg-slate-50 border-slate-200"></div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1" data-i18n="field_note">หมายเหตุ</label>
+          <textarea id="inpNote" rows="2" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2"></textarea>
+        </div>
+
+        <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+          <button id="btnDeleteInModal" type="button" class="hidden text-xs font-semibold text-red-600 hover:bg-red-50 px-3 py-2 rounded-lg" data-i18n="delete">ลบจุดนี้</button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button id="btnCancelModal" type="button" class="px-4 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100" data-i18n="cancel">ยกเลิก</button>
+            <button id="btnSavePoint" type="submit" class="px-4 py-2 rounded-lg text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800" data-i18n="save">บันทึก</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Sound Meter Modal (Microphone dB) -->
+  <div id="soundModal" class="modal-backdrop hidden">
+    <div class="bg-slate-900 text-white rounded-3xl shadow-2xl w-full max-w-sm overflow-hidden border border-slate-700">
+      <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between">
+        <h2 class="text-sm font-bold flex items-center gap-2"><i data-lucide="mic" class="w-4 h-4 text-rose-400"></i>Sound Meter (dB)</h2>
+        <button id="btnCloseSoundModal" type="button" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="p-6 flex flex-col items-center space-y-4">
+        <div id="soundMeterCircle" class="w-36 h-36 rounded-full border-4 border-emerald-500 flex flex-col items-center justify-center bg-slate-800">
+          <div class="text-4xl font-bold font-mono" id="soundLiveDb">45.0</div>
+          <div class="text-xs text-slate-400">dB (approx.)</div>
+        </div>
+        <div id="soundLiveStatus" class="text-xs font-semibold text-emerald-400">กดปุ่มเริ่มวัดเพื่อเปิดไมโครโฟน</div>
+        <div class="w-full h-3 bg-slate-800 rounded-full overflow-hidden">
+          <div id="soundLevelBar" class="h-full bg-emerald-500 transition-all duration-100" style="width: 30%"></div>
+        </div>
+        <button id="btnStartMic" type="button" class="w-full py-2.5 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white transition">เริ่มเปิดไมโครโฟน</button>
+        <div class="flex gap-2 w-full">
+          <button id="btnCancelSound" type="button" class="flex-1 py-2.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300" data-i18n="cancel">ยกเลิก</button>
+          <button id="btnApplySound" type="button" class="flex-1 py-2.5 rounded-xl text-xs font-bold bg-emerald-500 text-slate-950" data-i18n="apply_val">ใช้ค่านี้</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Light Meter Modal (Camera Lux) -->
+  <div id="lightModal" class="modal-backdrop hidden">
+    <div class="bg-slate-900 text-white rounded-3xl shadow-2xl w-full max-w-sm overflow-hidden border border-slate-700">
+      <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between">
+        <h2 class="text-sm font-bold flex items-center gap-2"><i data-lucide="camera" class="w-4 h-4 text-amber-400"></i>Light Meter (Lux)</h2>
+        <button id="btnCloseLightModal" type="button" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="p-5 flex flex-col items-center space-y-4">
+        <div class="w-full h-36 bg-black rounded-xl overflow-hidden relative border border-slate-700">
+          <video id="lightVideo" autoplay playsinline muted class="w-full h-full object-cover"></video>
+          <canvas id="lightSampleCanvas" width="64" height="64" class="hidden"></canvas>
+        </div>
+        <div class="text-center">
+          <div class="text-4xl font-bold font-mono text-white"><span id="lightLiveLux">0.0</span> <span class="text-lg text-amber-300">Lux</span></div>
+          <div id="lightLiveStatus" class="text-xs text-slate-400 mt-1">กดเปิดกล้องเพื่อประเมินความสว่าง</div>
+        </div>
+        <button id="btnStartCam" type="button" class="w-full py-2.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition">เปิดกล้องวัดแสง</button>
+        <div class="flex gap-2 w-full">
+          <button id="btnCancelLight" type="button" class="flex-1 py-2.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300" data-i18n="cancel">ยกเลิก</button>
+          <button id="btnApplyLight" type="button" class="flex-1 py-2.5 rounded-xl text-xs font-bold bg-white text-slate-950" data-i18n="apply_val">ใช้ค่านี้</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Compass Viewer Modal -->
+  <div id="compassModal" class="modal-backdrop hidden">
+    <div class="bg-slate-900 text-white rounded-3xl shadow-2xl w-full max-w-sm overflow-hidden border border-slate-700">
+      <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between">
+        <h2 class="text-sm font-bold flex items-center gap-2"><i data-lucide="compass" class="w-4 h-4 text-sky-400"></i>Compass (Azimuth)</h2>
+        <button id="btnCloseCompass" type="button" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="p-5 flex flex-col items-center space-y-4">
+        <div class="relative w-48 h-48 flex items-center justify-center">
+          <div class="absolute -top-1 left-1/2 -translate-x-1/2 w-0.5 h-5 bg-amber-400 z-20"></div>
+          <svg id="compassDial" viewBox="0 0 240 240" class="w-48 h-48 transition-transform duration-75">
+            <circle cx="120" cy="120" r="108" fill="#0f172a" stroke="#334155" stroke-width="2" />
+            <text x="120" y="34" text-anchor="middle" fill="#ef4444" font-size="18" font-weight="700">N</text>
+            <text x="206" y="126" text-anchor="middle" fill="#f8fafc" font-size="16" font-weight="700">E</text>
+            <text x="120" y="216" text-anchor="middle" fill="#f8fafc" font-size="16" font-weight="700">S</text>
+            <text x="34" y="126" text-anchor="middle" fill="#f8fafc" font-size="16" font-weight="700">W</text>
+            <polygon points="120,44 128,60 112,60" fill="#ef4444" />
+          </svg>
+        </div>
+        <div class="text-3xl font-bold font-mono"><span id="compassDegText">0</span>°</div>
+        <button id="btnStartCompassSensor" type="button" class="w-full py-2 rounded-xl text-xs font-semibold bg-slate-800 border border-slate-600">เปิดเซนเซอร์เข็มทิศ</button>
+        <input id="compassManualSlider" type="range" min="0" max="359" value="0" class="w-full accent-sky-400" />
+        <div class="flex gap-2 w-full">
+          <button id="btnCancelCompass" type="button" class="flex-1 py-2.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300" data-i18n="cancel">ยกเลิก</button>
+          <button id="btnApplyCompass" type="button" class="flex-1 py-2.5 rounded-xl text-xs font-bold bg-sky-500 text-slate-950" data-i18n="apply_val">ใช้ค่านี้</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- JPEG Export Modal -->
+  <div id="exportModal" class="modal-backdrop hidden">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <h2 class="text-sm font-bold text-slate-900" data-i18n="export_jpeg">ส่งออก JPEG</h2>
+        <button id="btnCloseExportModal" type="button" class="p-1.5 rounded-lg hover:bg-slate-200 text-slate-500"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="p-4 overflow-auto bg-slate-100 flex items-center justify-center flex-1 relative">
+        <canvas id="exportCanvas" width="1400" height="920" class="max-w-full h-auto rounded-lg shadow-md border border-slate-300 bg-white"></canvas>
+      </div>
+      <div class="px-5 py-3 border-t border-slate-200 flex justify-end gap-2 bg-white">
+        <button id="btnDownloadJpeg" type="button" class="px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800">Download JPEG</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container"></div>
+
+  <script>
+    // =========================================================================
+    // I18N (TH / EN / ZH)
+    // =========================================================================
+    const I18N = {
+      th: {
+        add_hi: '+ HI', add_wind: '+ ลม', add_slope: '+ ลาดชัน', add_noise: '+ เสียง', add_light: '+ แสง',
+        export_jpeg: 'ส่งออก JPEG', layers_and_points: 'เลเยอร์และรายการจุด', tab_layers: 'เลเยอร์และสัญลักษณ์', tab_points: 'รายการจุด',
+        basemap_title: 'แผนที่ฐาน (ArcGIS)', bm_topo: 'ภูมิประเทศ', bm_imagery: 'ดาวเทียม', bm_street: 'แผนที่ถนน',
+        lyr_hi: 'Heat Index', lyr_wind: 'ทิศทางและความเร็วลม', lyr_slope: 'ทิศทางพื้นลาดเอียง', lyr_noise: 'จุดสำรวจเสียง (dB)', lyr_light: 'จุดสำรวจความสว่าง (Lux)', lyr_grid: 'เส้นกริดพิกัด',
+        legend_noise: 'เกณฑ์เสียง WHO (dB)', legend_light: 'เกณฑ์ความสว่างสาธารณะ (Lux)', filter_all: 'แสดงทุกประเภทจุด',
+        cancel: 'ยกเลิก', save: 'บันทึก', delete: 'ลบจุดนี้', apply_val: 'ใช้ค่านี้',
+        field_name: 'ชื่อ/รหัสจุดสำรวจ', field_time: 'วัน-เวลาที่สำรวจ', field_note: 'หมายเหตุ',
+        btn_compass: 'เข็มทิศ', field_noise_db: 'ระดับความดังเสียง (dB)', btn_mic_meter: 'เปิดไมโครโฟนวัดเสียง',
+        field_light_zone: 'ประเภทสถานที่ (เกณฑ์ WHO สาธารณะ)', field_light_lux: 'ค่าความสว่าง (Lux)', btn_cam_meter: 'เปิดกล้องวัดแสง',
+        zone_parking: 'ที่จอดรถ (มาตรฐาน ≥ 10 Lux)', zone_road: 'ถนน (มาตรฐาน ≥ 15 Lux)', zone_intersection: 'ถนนทางแยก (มาตรฐาน ≥ 20 Lux)', zone_walkway: 'ทางเดินเท้า (มาตรฐาน ≥ 5 Lux)'
+      },
+      en: {
+        add_hi: '+ HI', add_wind: '+ Wind', add_slope: '+ Slope', add_noise: '+ Noise', add_light: '+ Light',
+        export_jpeg: 'Export JPEG', layers_and_points: 'Layers & Points', tab_layers: 'Layers & Legend', tab_points: 'Points',
+        basemap_title: 'Basemap (ArcGIS)', bm_topo: 'Topo', bm_imagery: 'Satellite', bm_street: 'Street',
+        lyr_hi: 'Heat Index', lyr_wind: 'Wind Direction & Speed', lyr_slope: 'Slope Direction', lyr_noise: 'Noise Survey (dB)', lyr_light: 'Lighting Survey (Lux)', lyr_grid: 'Coordinate Grid',
+        legend_noise: 'WHO Noise Scale (dB)', legend_light: 'Public Lighting Standard (Lux)', filter_all: 'All point types',
+        cancel: 'Cancel', save: 'Save', delete: 'Delete', apply_val: 'Use this value',
+        field_name: 'Point Name / ID', field_time: 'Date & Time', field_note: 'Note',
+        btn_compass: 'Compass', field_noise_db: 'Sound Level (dB)', btn_mic_meter: 'Open Mic Sound Meter',
+        field_light_zone: 'Location Type (WHO Public Standard)', field_light_lux: 'Illuminance (Lux)', btn_cam_meter: 'Open Camera Light Meter',
+        zone_parking: 'Parking Lot (≥ 10 Lux)', zone_road: 'Road (≥ 15 Lux)', zone_intersection: 'Intersection (≥ 20 Lux)', zone_walkway: 'Walkway (≥ 5 Lux)'
+      },
+      zh: {
+        add_hi: '+ 热指数', add_wind: '+ 风向', add_slope: '+ 坡度', add_noise: '+ 噪音', add_light: '+ 照度',
+        export_jpeg: '导出 JPEG', layers_and_points: '图层与点位', tab_layers: '图层与图例', tab_points: '点位列表',
+        basemap_title: '底图 (ArcGIS)', bm_topo: '地形', bm_imagery: '卫星', bm_street: '街道',
+        lyr_hi: '热指数 (HI)', lyr_wind: '风向与风速', lyr_slope: '坡度方向', lyr_noise: '噪音监测 (dB)', lyr_light: '照度监测 (Lux)', lyr_grid: '坐标网格',
+        legend_noise: 'WHO 噪音标准 (dB)', legend_light: '公共照明标准 (Lux)', filter_all: '显示全部点位',
+        cancel: '取消', save: '保存', delete: '删除', apply_val: '使用此数值',
+        field_name: '点位名称 / 编号', field_time: '测量时间', field_note: '备注',
+        btn_compass: '指南针', field_noise_db: '噪音分贝 (dB)', btn_mic_meter: '打开麦克风测音',
+        field_light_zone: '场所类型 (WHO 公共标准)', field_light_lux: '照度值 (Lux)', btn_cam_meter: '打开相机测光',
+        zone_parking: '停车场 (≥ 10 Lux)', zone_road: '道路 (≥ 15 Lux)', zone_intersection: '交叉路口 (≥ 20 Lux)', zone_walkway: '人行道 (≥ 5 Lux)'
+      }
+    };
+
+    function applyLanguage(lang) {
+      const dict = I18N[lang] || I18N.th;
+      document.documentElement.lang = lang;
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (dict[key]) el.textContent = dict[key];
+      });
+      document.querySelectorAll('.lang-btn').forEach(btn => {
+        const active = btn.dataset.lang === lang;
+        btn.className = active
+          ? 'lang-btn px-1.5 py-1 rounded bg-white text-slate-900 shadow-sm'
+          : 'lang-btn px-1.5 py-1 rounded text-slate-600 hover:text-slate-900';
+      });
+    }
+
+    document.querySelectorAll('.lang-btn').forEach(btn => {
+      btn.addEventListener('click', () => applyLanguage(btn.dataset.lang));
+    });
+
+    // =========================================================================
+    // Core Helpers & WHO Standards
+    // =========================================================================
+    const SITE_CENTER = [13.8685, 100.48260];
+
+    function getNoiseTier(db) {
+      if (db < 55) return { color: '#16a34a', label: 'เงียบ / ปลอดภัย (WHO)' };
+      if (db < 65) return { color: '#eab308', label: 'ปานกลาง' };
+      if (db < 70) return { color: '#f97316', label: 'เริ่มดัง' };
+      return { color: '#dc2626', label: 'ดังเกินมาตรฐาน WHO' };
+    }
+
+    const LIGHT_STANDARDS = {
+      parking: { min: 10, name: 'ที่จอดรถ' },
+      road: { min: 15, name: 'ถนน' },
+      intersection: { min: 20, name: 'ถนนทางแยก' },
+      walkway: { min: 5, name: 'ทางเดินเท้า' }
+    };
+
+    function getLightTier(lux, zone) {
+      const std = (LIGHT_STANDARDS[zone] || LIGHT_STANDARDS.walkway).min;
+      if (lux >= std) return { bg: '#ffffff', stroke: '#0f172a', badgeText: '#0f172a', label: `ได้มาตรฐาน (≥ ${std} Lux)` };
+      if (lux >= std * 0.5) return { bg: '#64748b', stroke: '#ffffff', badgeText: '#475569', label: `ต่ำกว่าเกณฑ์เล็กน้อย (< ${std} Lux)` };
+      return { bg: '#0f172a', stroke: '#ffffff', badgeText: '#0f172a', label: `ต่ำกว่าเกณฑ์มาก (< ${std} Lux)` };
+    }
+
+    function escapeHtml(s) {
+      return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function showToast(msg) {
+      const c = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      el.className = 'toast';
+      el.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span><span>${escapeHtml(msg)}</span>`;
+      c.appendChild(el);
+      setTimeout(() => { el.remove(); }, 3000);
+    }
+
+    // =========================================================================
+    // Map State & Initialization
+    // =========================================================================
+    let state = {
+      basemap: 'topo',
+      placementMode: null,
+      layers: { heat_index: true, wind: true, slope: true, noise: true, light: true, grid: false },
+      filterType: 'all',
+      points: [
+        { id: 'HI-01', type: 'heat_index', name: 'HI-01', lat: 13.86877, lon: 100.48227, tempC: 29.5, rh: 62, surveyTime: '2026-12-21T10:30' },
+        { id: 'N-01', type: 'noise', name: 'N-01 ริมถนน', lat: 13.86827, lon: 100.48227, noiseDb: 74.2, surveyTime: '2026-12-21T10:35' },
+        { id: 'N-02', type: 'noise', name: 'N-02 ในสวน', lat: 13.86868, lon: 100.48278, noiseDb: 48.5, surveyTime: '2026-12-21T10:40' },
+        { id: 'L-01', type: 'light', name: 'L-01 ที่จอดรถ', lat: 13.86845, lon: 100.48252, lightLux: 14.0, lightZone: 'parking', surveyTime: '2026-12-21T19:00' },
+        { id: 'L-02', type: 'light', name: 'L-02 ทางเดินมืด', lat: 13.86835, lon: 100.48288, lightLux: 1.5, lightZone: 'walkway', surveyTime: '2026-12-21T19:05' }
+      ]
+    };
+
+    const BASEMAP_URLS = {
+      topo: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',
+      imagery: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+      street: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}'
+    };
+
+    const BASEMAPS = {
+      topo: L.tileLayer(BASEMAP_URLS.topo, { maxZoom: 21, maxNativeZoom: 19, crossOrigin: 'anonymous' }),
+      imagery: L.tileLayer(BASEMAP_URLS.imagery, { maxZoom: 21, maxNativeZoom: 19, crossOrigin: 'anonymous' }),
+      street: L.tileLayer(BASEMAP_URLS.street, { maxZoom: 21, maxNativeZoom: 19, crossOrigin: 'anonymous' })
+    };
+
+    const map = L.map('map', { center: SITE_CENTER, zoom: 19, zoomControl: false, layers: [BASEMAPS.topo] });
+    L.control.zoom({ position: 'bottomright' }).addTo(map);
+    L.control.scale({ position: 'bottomright', metric: true, imperial: false }).addTo(map);
+
+    const groups = {
+      grid: L.layerGroup().addTo(map),
+      heat_index: L.layerGroup().addTo(map),
+      wind: L.layerGroup().addTo(map),
+      slope: L.layerGroup().addTo(map),
+      noise: L.layerGroup().addTo(map),
+      light: L.layerGroup().addTo(map)
+    };
+
+    function speakerSvg(color) {
+      return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="${color}"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>`;
+    }
+
+    function bulbSvg(fill, stroke) {
+      return `<svg width="20" height="20" viewBox="0 0 24 24" fill="${fill}" stroke="${stroke}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>`;
+    }
+
+    function renderPoints() {
+      Object.keys(groups).forEach(k => { if (k !== 'grid') groups[k].clearLayers(); });
+      const counts = { heat_index: 0, wind: 0, slope: 0, noise: 0, light: 0 };
+
+      state.points.forEach(p => {
+        if (counts[p.type] !== undefined) counts[p.type]++;
+        if (!state.layers[p.type]) return;
+
+        let html = '';
+        if (p.type === 'noise') {
+          const t = getNoiseTier(p.noiseDb);
+          html = `<div class="marker-hi"><div class="marker-hi-circle" style="background:${t.color};">${speakerSvg('#ffffff')}</div><div class="marker-badge" style="color:${t.color};">${p.noiseDb.toFixed(1)} dB</div></div>`;
+        } else if (p.type === 'light') {
+          const t = getLightTier(p.lightLux, p.lightZone);
+          html = `<div class="marker-hi"><div class="marker-hi-circle" style="background:${t.bg};border-color:${t.stroke};">${bulbSvg(t.bg, t.stroke)}</div><div class="marker-badge" style="color:${t.badgeText};">${p.lightLux.toFixed(1)} Lux</div></div>`;
+        } else if (p.type === 'heat_index') {
+          html = `<div class="marker-hi"><div class="marker-hi-circle" style="background:#f97316;"><span class="text-[11px] font-bold">${p.tempC}°</span></div><div class="marker-badge">${escapeHtml(p.id)}</div></div>`;
+        } else if (p.type === 'wind') {
+          html = `<div class="marker-hi"><div class="marker-hi-circle" style="background:#0284c7;"><span class="text-[10px] font-bold">${p.windSpeed}</span></div><div class="marker-badge">${p.windAz}°</div></div>`;
+        } else if (p.type === 'slope') {
+          html = `<div class="marker-hi"><div class="marker-hi-circle" style="background:#10b981;"><span class="text-[10px] font-bold">${p.slopeDeg}°</span></div><div class="marker-badge">${p.slopeAz}°</div></div>`;
+        }
+
+        const icon = L.divIcon({ className: 'custom-marker', html, iconSize: [0, 0] });
+        const marker = L.marker([p.lat, p.lon], { icon }).addTo(groups[p.type]);
+        marker.bindPopup(`<div class="text-xs space-y-1"><div class="font-bold">${escapeHtml(p.name)}</div><div class="font-mono text-[10px] text-slate-500">${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}</div></div>`);
+      });
+
+      document.getElementById('countHI').textContent = counts.heat_index;
+      document.getElementById('countWind').textContent = counts.wind;
+      document.getElementById('countSlope').textContent = counts.slope;
+      document.getElementById('countNoise').textContent = counts.noise;
+      document.getElementById('countLight').textContent = counts.light;
+      document.getElementById('totalPointsCount').textContent = state.points.length;
+
+      const listEl = document.getElementById('pointsListContainer');
+      const filtered = state.points.filter(p => state.filterType === 'all' || p.type === state.filterType);
+      listEl.innerHTML = filtered.map(p => `<div class="p-2 rounded-lg border border-slate-200 bg-white flex justify-between items-center text-xs"><span class="font-semibold">${escapeHtml(p.name)}</span><span class="text-[10px] text-slate-500">${p.type}</span></div>`).join('');
+    }
+
+    function drawGrid() {
+      groups.grid.clearLayers();
+      if (!state.layers.grid) return;
+      const b = map.getBounds();
+      for (let lat = Math.floor(b.getSouth() * 1000) / 1000; lat <= b.getNorth(); lat += 0.0005) {
+        L.polyline([[lat, b.getWest()], [lat, b.getEast()]], { color: '#475569', weight: 1, dashArray: '4,4' }).addTo(groups.grid);
+      }
+    }
+
+    // Placement Mode
+    function setPlacementMode(mode) {
+      state.placementMode = state.placementMode === mode ? null : mode;
+      const banner = document.getElementById('placementBanner');
+      banner.classList.toggle('hidden', !state.placementMode);
+      document.getElementById('map').classList.toggle('crosshair-cursor', !!state.placementMode);
+    }
+
+    document.querySelectorAll('.mode-btn, .mob-mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => setPlacementMode(btn.dataset.mode));
+    });
+    document.getElementById('btnCancelPlacement').addEventListener('click', () => setPlacementMode(null));
+
+    map.on('click', e => {
+      if (state.placementMode) openPointModal(state.placementMode, e.latlng.lat, e.latlng.lng);
+    });
+
+    // Point Modal
+    const pointModal = document.getElementById('pointModal');
+    function openPointModal(type, lat, lon) {
+      document.getElementById('editPointType').value = type;
+      document.getElementById('inpLat').value = lat.toFixed(6);
+      document.getElementById('inpLon').value = lon.toFixed(6);
+      document.getElementById('inpName').value = `${type.toUpperCase()}-${state.points.length + 1}`;
+      document.getElementById('inpTime').value = new Date().toISOString().slice(0, 16);
+      ['fieldsHeatIndex', 'fieldsWind', 'fieldsSlope', 'fieldsNoise', 'fieldsLight'].forEach(id => {
+        document.getElementById(id).classList.add('hidden');
+      });
+      if (type === 'heat_index') document.getElementById('fieldsHeatIndex').classList.remove('hidden');
+      if (type === 'wind') document.getElementById('fieldsWind').classList.remove('hidden');
+      if (type === 'slope') document.getElementById('fieldsSlope').classList.remove('hidden');
+      if (type === 'noise') { document.getElementById('fieldsNoise').classList.remove('hidden'); document.getElementById('inpNoiseDb').value = 60; updateNoisePreview(); }
+      if (type === 'light') { document.getElementById('fieldsLight').classList.remove('hidden'); document.getElementById('inpLightLux').value = 15; updateLightPreview(); }
+      pointModal.classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function updateNoisePreview() {
+      const db = parseFloat(document.getElementById('inpNoiseDb').value) || 0;
+      const t = getNoiseTier(db);
+      const box = document.getElementById('previewNoiseBox');
+      box.style.borderColor = t.color;
+      box.style.color = t.color;
+      box.textContent = `${db.toFixed(1)} dB — ${t.label}`;
+    }
+
+    function updateLightPreview() {
+      const lux = parseFloat(document.getElementById('inpLightLux').value) || 0;
+      const zone = document.getElementById('inpLightZone').value;
+      const t = getLightTier(lux, zone);
+      const box = document.getElementById('previewLightBox');
+      box.style.borderColor = t.stroke;
+      box.textContent = `${lux.toFixed(1)} Lux — ${t.label}`;
+    }
+
+    document.getElementById('inpNoiseDb').addEventListener('input', updateNoisePreview);
+    document.getElementById('inpLightLux').addEventListener('input', updateLightPreview);
+    document.getElementById('inpLightZone').addEventListener('change', updateLightPreview);
+
+    document.getElementById('btnCloseModal').addEventListener('click', () => pointModal.classList.add('hidden'));
+    document.getElementById('btnCancelModal').addEventListener('click', () => pointModal.classList.add('hidden'));
+
+    document.getElementById('pointForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const type = document.getElementById('editPointType').value;
+      const rec = {
+        id: `${type[0].toUpperCase()}-${Date.now().toString().slice(-4)}`,
+        type,
+        name: document.getElementById('inpName').value.trim(),
+        lat: parseFloat(document.getElementById('inpLat').value),
+        lon: parseFloat(document.getElementById('inpLon').value),
+        surveyTime: document.getElementById('inpTime').value,
+        note: document.getElementById('inpNote').value.trim()
+      };
+      if (type === 'heat_index') { rec.tempC = parseFloat(document.getElementById('inpTemp').value) || 32; rec.rh = parseFloat(document.getElementById('inpRh').value) || 60; }
+      if (type === 'wind') { rec.windAz = parseFloat(document.getElementById('inpWindAz').value) || 0; rec.windSpeed = parseFloat(document.getElementById('inpWindSpeed').value) || 0; }
+      if (type === 'slope') { rec.slopeAz = parseFloat(document.getElementById('inpSlopeAz').value) || 0; rec.slopeDeg = parseFloat(document.getElementById('inpSlopeDeg').value) || 0; }
+      if (type === 'noise') { rec.noiseDb = parseFloat(document.getElementById('inpNoiseDb').value) || 0; }
+      if (type === 'light') { rec.lightLux = parseFloat(document.getElementById('inpLightLux').value) || 0; rec.lightZone = document.getElementById('inpLightZone').value; }
+      state.points.push(rec);
+      renderPoints();
+      pointModal.classList.add('hidden');
+      setPlacementMode(null);
+      showToast(`บันทึก "${rec.name}" แล้ว`);
+    });
+
+    // =========================================================================
+    // Sound Meter (Microphone Web Audio API)
+    // =========================================================================
+    let micStream = null, micRaf = null, currentDb = 45.0;
+    const soundModal = document.getElementById('soundModal');
+
+    function stopMic() {
+      if (micRaf) cancelAnimationFrame(micRaf);
+      if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; }
+    }
+
+    document.getElementById('btnOpenSoundMeter').addEventListener('click', () => {
+      soundModal.classList.remove('hidden');
+      lucide.createIcons();
+    });
+
+    document.getElementById('btnStartMic').addEventListener('click', async () => {
+      try {
+        micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const src = ctx.createMediaStreamSource(micStream);
+        const analyser = ctx.createAnalyser();
+        analyser.fftSize = 256;
+        src.connect(analyser);
+        const data = new Uint8Array(analyser.frequencyBinCount);
+        const tick = () => {
+          analyser.getByteFrequencyData(data);
+          let sum = 0;
+          for (let i = 0; i < data.length; i++) sum += data[i] * data[i];
+          const rms = Math.sqrt(sum / data.length);
+          currentDb = Math.max(30, Math.min(115, 30 + rms * 0.45));
+          const t = getNoiseTier(currentDb);
+          document.getElementById('soundLiveDb').textContent = currentDb.toFixed(1);
+          document.getElementById('soundLiveStatus').textContent = t.label;
+          document.getElementById('soundLiveStatus').style.color = t.color;
+          document.getElementById('soundMeterCircle').style.borderColor = t.color;
+          const bar = document.getElementById('soundLevelBar');
+          bar.style.background = t.color;
+          bar.style.width = `${Math.min(100, (currentDb / 100) * 100)}%`;
+          micRaf = requestAnimationFrame(tick);
+        };
+        tick();
+      } catch (err) {
+        document.getElementById('soundLiveStatus').textContent = 'ไม่สามารถเข้าถึงไมโครโฟนได้';
+      }
+    });
+
+    document.getElementById('btnApplySound').addEventListener('click', () => {
+      document.getElementById('inpNoiseDb').value = currentDb.toFixed(1);
+      updateNoisePreview();
+      stopMic();
+      soundModal.classList.add('hidden');
+    });
+    document.getElementById('btnCloseSoundModal').addEventListener('click', () => { stopMic(); soundModal.classList.add('hidden'); });
+    document.getElementById('btnCancelSound').addEventListener('click', () => { stopMic(); soundModal.classList.add('hidden'); });
+
+    // =========================================================================
+    // Light Meter (Camera Luminance -> approx Lux)
+    // =========================================================================
+    let camStream = null, camRaf = null, currentLux = 0.0;
+    const lightModal = document.getElementById('lightModal');
+
+    function stopCam() {
+      if (camRaf) cancelAnimationFrame(camRaf);
+      if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; }
+    }
+
+    document.getElementById('btnOpenLightMeter').addEventListener('click', () => {
+      lightModal.classList.remove('hidden');
+      lucide.createIcons();
+    });
+
+    document.getElementById('btnStartCam').addEventListener('click', async () => {
+      try {
+        camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+        const video = document.getElementById('lightVideo');
+        video.srcObject = camStream;
+        const canvas = document.getElementById('lightSampleCanvas');
+        const ctx = canvas.getContext('2d');
+        const tick = () => {
+          if (video.readyState === video.HAVE_ENOUGH_DATA) {
+            ctx.drawImage(video, 0, 0, 64, 64);
+            const frame = ctx.getImageData(0, 0, 64, 64).data;
+            let lum = 0;
+            for (let i = 0; i < frame.length; i += 4) {
+              lum += 0.2126 * frame[i] + 0.7152 * frame[i + 1] + 0.0722 * frame[i + 2];
+            }
+            const avg = lum / (64 * 64);
+            currentLux = Number((Math.pow(avg / 255, 2.2) * 120).toFixed(1));
+            document.getElementById('lightLiveLux').textContent = currentLux.toFixed(1);
+            document.getElementById('lightLiveStatus').textContent = 'กำลังอ่านค่าความสว่างจากกล้อง';
+          }
+          camRaf = requestAnimationFrame(tick);
+        };
+        tick();
+      } catch (err) {
+        document.getElementById('lightLiveStatus').textContent = 'ไม่สามารถเข้าถึงกล้องได้';
+      }
+    });
+
+    document.getElementById('btnApplyLight').addEventListener('click', () => {
+      document.getElementById('inpLightLux').value = currentLux.toFixed(1);
+      updateLightPreview();
+      stopCam();
+      lightModal.classList.add('hidden');
+    });
+    document.getElementById('btnCloseLightModal').addEventListener('click', () => { stopCam(); lightModal.classList.add('hidden'); });
+    document.getElementById('btnCancelLight').addEventListener('click', () => { stopCam(); lightModal.classList.add('hidden'); });
+
+    // =========================================================================
+    // Compass Modal
+    // =========================================================================
+    let compassTargetId = null, compassHeading = 0;
+    const compassModal = document.getElementById('compassModal');
+    function setHeading(deg) {
+      compassHeading = Math.round(((deg % 360) + 360) % 360);
+      document.getElementById('compassDial').style.transform = `rotate(${-compassHeading}deg)`;
+      document.getElementById('compassDegText').textContent = compassHeading;
+      document.getElementById('compassManualSlider').value = compassHeading;
+    }
+    document.querySelectorAll('.open-compass-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        compassTargetId = btn.dataset.compassTarget;
+        compassModal.classList.remove('hidden');
+      });
+    });
+    document.getElementById('compassManualSlider').addEventListener('input', e => setHeading(parseInt(e.target.value, 10) || 0));
+    document.getElementById('btnApplyCompass').addEventListener('click', () => {
+      if (compassTargetId) document.getElementById(compassTargetId).value = compassHeading;
+      compassModal.classList.add('hidden');
+    });
+    document.getElementById('btnCloseCompass').addEventListener('click', () => compassModal.classList.add('hidden'));
+    document.getElementById('btnCancelCompass').addEventListener('click', () => compassModal.classList.add('hidden'));
+
+    // Sidebar / Tabs / Layers
+    const sidebarEl = document.getElementById('sidebar');
+    const sidebarBackdrop = document.getElementById('sidebarBackdrop');
+    document.getElementById('btnToggleSidebar').addEventListener('click', () => {
+      const collapsed = sidebarEl.classList.toggle('collapsed');
+      if (window.innerWidth <= 820) sidebarBackdrop.classList.toggle('open', !collapsed);
+      setTimeout(() => map.invalidateSize(), 260);
+    });
+    document.getElementById('btnCloseSidebarMobile').addEventListener('click', () => { sidebarEl.classList.add('collapsed'); sidebarBackdrop.classList.remove('open'); });
+    document.getElementById('btnLayersMobile').addEventListener('click', () => { sidebarEl.classList.remove('collapsed'); sidebarBackdrop.classList.add('open'); });
+    sidebarBackdrop.addEventListener('click', () => { sidebarEl.classList.add('collapsed'); sidebarBackdrop.classList.remove('open'); });
+
+    document.querySelectorAll('.sidebar-tab').forEach(t => {
+      t.addEventListener('click', () => {
+        const isLayers = t.dataset.tab === 'layers';
+        document.getElementById('tabLayers').classList.toggle('hidden', !isLayers);
+        document.getElementById('tabPoints').classList.toggle('hidden', isLayers);
+      });
+    });
+
+    document.querySelectorAll('.basemap-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const k = btn.dataset.basemap;
+        Object.values(BASEMAPS).forEach(l => map.removeLayer(l));
+        BASEMAPS[k].addTo(map);
+        state.basemap = k;
+      });
+    });
+
+    ['lyrHeatIndex', 'lyrWind', 'lyrSlope', 'lyrNoise', 'lyrLight', 'lyrGrid'].forEach(id => {
+      const keyMap = { lyrHeatIndex: 'heat_index', lyrWind: 'wind', lyrSlope: 'slope', lyrNoise: 'noise', lyrLight: 'light', lyrGrid: 'grid' };
+      document.getElementById(id).addEventListener('change', e => {
+        state.layers[keyMap[id]] = e.target.checked;
+        if (id === 'lyrGrid') drawGrid(); else renderPoints();
+      });
+    });
+
+    document.getElementById('filterPointType').addEventListener('change', e => { state.filterType = e.target.value; renderPoints(); });
+
+    // JPEG Export Modal
+    document.getElementById('btnExportJpeg').addEventListener('click', () => document.getElementById('exportModal').classList.remove('hidden'));
+    document.getElementById('btnCloseExportModal').addEventListener('click', () => document.getElementById('exportModal').classList.add('hidden'));
+    document.getElementById('btnDownloadJpeg').addEventListener('click', () => {
+      const a = document.createElement('a');
+      a.href = document.getElementById('exportCanvas').toDataURL('image/jpeg', 0.94);
+      a.download = `archisite_env_map_${new Date().toISOString().slice(0, 10)}.jpg`;
+      a.click();
+    });
+
+    map.on('moveend zoomend', drawGrid);
+    map.on('mousemove', e => document.getElementById('coordLatLon').textContent = `${e.latlng.lat.toFixed(5)}, ${e.latlng.lng.toFixed(5)}`);
+
+    if (window.innerWidth <= 820) sidebarEl.classList.add('collapsed');
+    renderPoints();
+    lucide.createIcons();
+  </script>
+</body>
+</html>
