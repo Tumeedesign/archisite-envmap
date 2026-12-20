@@ -22,7 +22,7 @@
     button, select, input, textarea { touch-action: manipulation; }
     .app-shell { display: flex; flex-direction: column; height: 100vh; height: 100dvh; width: 100%; padding-top: env(safe-area-inset-top); }
     .map-workspace { display: flex; flex: 1 1 auto; min-height: 0; position: relative; overflow: hidden; }
-    #map { flex: 1 1 auto; height: 100%; min-height: 260px; background: #e2e8f0; z-index: 1; }
+    #map { flex: 1 1 auto; width: 100%; height: 100%; min-height: 400px; background: #e2e8f0; z-index: 1; }
     .sidebar-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.38); backdrop-filter: blur(1px); z-index: 550; display: none; }
     .sidebar-backdrop.open { display: block; }
     .mobile-dock {
@@ -46,8 +46,6 @@
       .sidebar { position: fixed; left: 0; top: 0; bottom: 0; width: min(340px, 88vw); z-index: 600; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); box-shadow: 0 12px 32px rgba(15, 23, 42, 0.24); }
       .sidebar.collapsed { margin-left: 0; transform: translateX(-105%); }
     }
-    .grid-label-icon { background: transparent !important; border: none !important; box-shadow: none !important; pointer-events: none; }
-    .grid-label { font-family: 'Inter', monospace; font-size: 10px; font-weight: 600; color: #1e293b; background: rgba(255, 255, 255, 0.85); padding: 1px 4px; border-radius: 3px; white-space: nowrap; border: 1px solid rgba(148, 163, 184, 0.55); }
     .custom-marker { background: transparent !important; border: none !important; }
     .marker-hi { display: flex; flex-direction: column; align-items: center; transform: translate(-50%, -50%); transition: transform 0.15s ease; }
     .marker-hi:hover { transform: translate(-50%, -50%) scale(1.1); }
@@ -251,7 +249,7 @@
       </aside>
 
       <!-- Map Area -->
-      <div class="relative flex-1 flex flex-col min-w-0">
+      <div class="relative flex-1 flex flex-col min-w-0 h-full">
         <div id="placementBanner" class="hidden absolute top-3 left-1/2 -translate-x-1/2 z-[400] max-w-[94vw] bg-slate-900 text-white px-3.5 py-2 rounded-2xl shadow-lg flex items-center gap-2.5 text-xs font-semibold">
           <span id="placementBannerText">คลิกบนแผนที่เพื่อวางจุดสำรวจ</span>
           <button id="btnCancelPlacement" type="button" class="px-2 py-0.5 rounded-full bg-white/20 hover:bg-white/30" data-i18n="cancel">ยกเลิก</button>
@@ -361,88 +359,4 @@
             <div>
               <div class="flex items-center justify-between mb-1">
                 <label class="block text-xs font-semibold text-slate-700">Azimuth (°)</label>
-                <button type="button" data-compass-target="inpWindAz" class="open-compass-btn text-[10px] font-semibold px-1.5 py-0.5 rounded bg-sky-100 text-sky-800" data-i18n="btn_compass">เข็มทิศ</button>
-              </div>
-              <input id="inpWindAz" type="number" step="1" min="0" max="359" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2" />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">Speed (m/s)</label>
-              <input id="inpWindSpeed" type="number" step="0.1" min="0" max="60" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2" />
-            </div>
-          </div>
-        </div>
-
-        <!-- Slope -->
-        <div id="fieldsSlope" class="hidden space-y-3 pt-2 border-t border-slate-100">
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <div class="flex items-center justify-between mb-1">
-                <label class="block text-xs font-semibold text-slate-700">Downhill (°)</label>
-                <button type="button" data-compass-target="inpSlopeAz" class="open-compass-btn text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800" data-i18n="btn_compass">เข็มทิศ</button>
-              </div>
-              <input id="inpSlopeAz" type="number" step="1" min="0" max="359" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2" />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">Slope (°)</label>
-              <input id="inpSlopeDeg" type="number" step="0.1" min="0" max="89.9" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2" />
-            </div>
-          </div>
-        </div>
-
-        <!-- Noise (dB) -->
-        <div id="fieldsNoise" class="hidden space-y-3 pt-2 border-t border-slate-100">
-          <div class="flex items-center justify-between">
-            <label class="block text-xs font-semibold text-slate-700" data-i18n="field_noise_db">ระดับความดังเสียง (dB)</label>
-            <button id="btnOpenSoundMeter" type="button" class="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-rose-100 text-rose-800 hover:bg-rose-200 transition">
-              <i data-lucide="mic" class="w-3.5 h-3.5"></i>
-              <span data-i18n="btn_mic_meter">เปิดไมโครโฟนวัดเสียง</span>
-            </button>
-          </div>
-          <input id="inpNoiseDb" type="number" step="0.1" min="0" max="140" class="w-full text-sm font-mono border border-slate-300 rounded-lg px-3 py-2" placeholder="เช่น 62.5" />
-          <div id="previewNoiseBox" class="rounded-xl p-3 border text-xs font-semibold bg-slate-50 border-slate-200"></div>
-        </div>
-
-        <!-- Light (Lux) -->
-        <div id="fieldsLight" class="hidden space-y-3 pt-2 border-t border-slate-100">
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1" data-i18n="field_light_zone">ประเภทสถานที่ (เกณฑ์ WHO สาธารณะ)</label>
-            <select id="inpLightZone" class="w-full text-xs border border-slate-300 rounded-lg px-2.5 py-2 bg-white">
-              <option value="parking" data-i18n="zone_parking">ที่จอดรถ (มาตรฐาน ≥ 10 Lux)</option>
-              <option value="road" data-i18n="zone_road">ถนน (มาตรฐาน ≥ 15 Lux)</option>
-              <option value="intersection" data-i18n="zone_intersection">ถนนทางแยก (มาตรฐาน ≥ 20 Lux)</option>
-              <option value="walkway" data-i18n="zone_walkway">ทางเดินเท้า (มาตรฐาน ≥ 5 Lux)</option>
-            </select>
-          </div>
-          <div class="flex items-center justify-between">
-            <label class="block text-xs font-semibold text-slate-700" data-i18n="field_light_lux">ค่าความสว่าง (Lux)</label>
-            <button id="btnOpenLightMeter" type="button" class="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 hover:bg-amber-200 transition">
-              <i data-lucide="camera" class="w-3.5 h-3.5"></i>
-              <span data-i18n="btn_cam_meter">เปิดกล้องวัดแสง</span>
-            </button>
-          </div>
-          <input id="inpLightLux" type="number" step="0.1" min="0" max="100000" class="w-full text-sm font-mono border border-slate-300 rounded-lg px-3 py-2" placeholder="เช่น 18.0" />
-          <div id="previewLightBox" class="rounded-xl p-3 border text-xs font-semibold bg-slate-50 border-slate-200"></div>
-        </div>
-
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1" data-i18n="field_note">หมายเหตุ</label>
-          <textarea id="inpNote" rows="2" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2"></textarea>
-        </div>
-
-        <div class="flex items-center justify-between pt-2 border-t border-slate-100">
-          <button id="btnDeleteInModal" type="button" class="hidden text-xs font-semibold text-red-600 hover:bg-red-50 px-3 py-2 rounded-lg" data-i18n="delete">ลบจุดนี้</button>
-          <div class="flex items-center gap-2 ml-auto">
-            <button id="btnCancelModal" type="button" class="px-4 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100" data-i18n="cancel">ยกเลิก</button>
-            <button id="btnSavePoint" type="submit" class="px-4 py-2 rounded-lg text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800" data-i18n="save">บันทึก</button>
-          </div>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Sound Meter Modal (Microphone dB) -->
-  <div id="soundModal" class="modal-backdrop hidden">
-    <div class="bg-slate-900 text-white rounded-3xl shadow-2xl w-full max-w-sm overflow-hidden border border-slate-700">
-      <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between">
-        <h2 class="text-sm font-bold flex items-center gap-2"><i data-lucide="mic" class="w-4 h-4 text-rose-400"></i>Sound Meter (dB)</h2>
-        <button id="btnCloseSoundModal" type="button" class="p
+                <button type="button" data-compass-target="inpWindAz" class="open-compass-btn text-[10px] font-semibold px-1.5 py-0.5 rounded bg-sky-100 text-sky-800" data-i18n="btn_
